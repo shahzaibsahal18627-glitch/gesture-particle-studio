@@ -1,7 +1,6 @@
 import { Hand, RotateCcw, Sparkles } from 'lucide-react';
 import {
   BACKGROUND_COLOR_SWATCHES,
-  PARTICLE_COLOR_SWATCHES,
   PARTICLE_COUNT_QUICK_OPTIONS,
 } from '../../constants/defaults';
 import {
@@ -13,8 +12,12 @@ import type {
   GestureConfig,
   PrimaryHandPreference,
 } from '../../gestures/GestureTypes';
-import type { ParticleSettingsConfig } from '../../types/studio';
+import type {
+  ParticleColorMode,
+  ParticleSettingsConfig,
+} from '../../types/studio';
 import { ColorPicker } from './ColorPicker';
+import { ParticlePalettePicker } from './ParticlePalettePicker';
 
 interface ParticleSettingsProps {
   settings: ParticleSettingsConfig;
@@ -22,6 +25,11 @@ interface ParticleSettingsProps {
     key: K,
     value: ParticleSettingsConfig[K],
   ) => void;
+  onUpdateColors: (next: {
+    particleColor: string;
+    particlePalette: string[];
+    colorMode: ParticleColorMode;
+  }) => void;
   gestureConfig: GestureConfig;
   onUpdateGestureConfig: (partial: Partial<GestureConfig>) => void;
   effectsConfig: AdvancedEffectsConfig;
@@ -41,6 +49,7 @@ const HAND_PREFERENCE_OPTIONS: readonly {
 export function ParticleSettings({
   settings,
   onUpdateSetting,
+  onUpdateColors,
   gestureConfig,
   onUpdateGestureConfig,
   effectsConfig,
@@ -193,14 +202,12 @@ export function ParticleSettings({
           />
         </div>
 
-        {/* Particle Color */}
-        <ColorPicker
-          id="ctrl-particle-color"
-          label="Default Particle Color"
-          value={settings.particleColor}
-          swatches={PARTICLE_COLOR_SWATCHES}
-          onChange={(color) => onUpdateSetting('particleColor', color)}
-          statusTag="WebGL Live"
+        {/* Full-Spectrum Multi-Color Particle Palette */}
+        <ParticlePalettePicker
+          particleColor={settings.particleColor}
+          palette={settings.particlePalette}
+          colorMode={settings.colorMode}
+          onUpdateColors={onUpdateColors}
         />
 
         {/* Background Color */}

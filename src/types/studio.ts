@@ -52,12 +52,16 @@ export interface GestureDefinition {
   targetPhase: string;
 }
 
+export type ParticleColorMode = 'single' | 'random' | 'gradient';
+
 export interface ParticleSettingsConfig {
   particleCount: number;
   particleSize: number;
   particleSpeed: number;
   interactionSensitivity: number;
   particleColor: string;
+  particlePalette: string[];
+  colorMode: ParticleColorMode;
   backgroundColor: string;
   glowIntensity: number;
 }

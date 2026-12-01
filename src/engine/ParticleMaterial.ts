@@ -12,16 +12,23 @@ const INTERACTION_MODE_INDEX: Record<InteractionMode, number> = {
   orbit: 3,
 };
 
-function computeSecondaryWarmColor(primaryHex: string, target: THREE.Color): void {
+function computeSecondaryAccentColor(primaryHex: string, target: THREE.Color): void {
   target.set(primaryHex);
   const hsl = { h: 0, s: 0, l: 0 };
   target.getHSL(hsl);
 
-  // Shift warmly between champagne gold and deep molten amber; never cool blue/purple
-  const warmHue = hsl.h < 0.09 ? 0.11 : Math.max(0.045, hsl.h - 0.045);
-  const sat = Math.min(1, Math.max(0.45, hsl.s));
+  if (hsl.s < 0.08) {
+    // Neutral colors (white, gray, black): vary luminance gently without injecting unwanted hue
+    const neutralL = hsl.l > 0.7 ? 0.62 : Math.min(0.85, hsl.l + 0.16);
+    target.setHSL(hsl.h, hsl.s, neutralL);
+    return;
+  }
+
+  // Subtle analogous harmonic shift preserving the chosen color family across full RGB spectrum
+  const shiftedHue = (hsl.h + 0.045) % 1.0;
+  const sat = Math.min(1, Math.max(0.4, hsl.s));
   const light = hsl.l > 0.7 ? 0.56 : Math.min(0.76, hsl.l + 0.12);
-  target.setHSL(warmHue, sat, light);
+  target.setHSL(shiftedHue, sat, light);
 }
 
 export class ParticleMaterial {
@@ -48,17 +55,22 @@ export class ParticleMaterial {
     initialSettings: ParticleSettingsConfig,
     pixelRatio: number,
   ) {
-    this.userColorHex = initialSettings.particleColor;
+    this.userColorHex = initialSettings.particlePalette?.[0] ?? initialSettings.particleColor;
     this.userParticleSize = initialSettings.particleSize;
     this.currentParticleSize = initialSettings.particleSize;
     this.userGlowIntensity = initialSettings.glowIntensity;
 
-    this.primaryColor.set(initialSettings.particleColor);
-    computeSecondaryWarmColor(initialSettings.particleColor, this.secondaryColor);
+    this.primaryColor.set(this.userColorHex);
+    computeSecondaryAccentColor(this.userColorHex, this.secondaryColor);
     this.targetPrimaryColor.copy(this.primaryColor);
     this.targetSecondaryColor.copy(this.secondaryColor);
 
     const modeIndex = FORMATION_MODE_INDEX[initialPreset];
+    const useMultiPalette =
+      initialSettings.colorMode !== 'single' &&
+      (initialSettings.particlePalette?.length ?? 1) > 1
+        ? 1.0
+        : 0.0;
 
     this.material = new THREE.ShaderMaterial({
       vertexShader,
@@ -77,6 +89,8 @@ export class ParticleMaterial {
         uParticleColor: { value: this.primaryColor },
         uSecondaryColor: { value: this.secondaryColor },
         uGlowIntensity: { value: initialSettings.glowIntensity },
+        uUsePaletteAttribute: { value: useMultiPalette },
+        uGestureColorActive: { value: 0 },
         uInteractionPos: { value: this.interactionPos },
         uInteractionStrength: { value: 0 },
         uInteractionMode: { value: 0 },
@@ -109,7 +123,12 @@ export class ParticleMaterial {
     this.material.uniforms.uSpeed.value = settings.particleSpeed;
     this.userParticleSize = settings.particleSize;
     this.userGlowIntensity = settings.glowIntensity;
-    this.userColorHex = settings.particleColor;
+    this.userColorHex = settings.particlePalette?.[0] ?? settings.particleColor;
+    this.material.uniforms.uUsePaletteAttribute.value =
+      settings.colorMode !== 'single' &&
+      (settings.particlePalette?.length ?? 1) > 1
+        ? 1.0
+        : 0.0;
     this.refreshTargetColors();
   }
 
@@ -153,6 +172,11 @@ export class ParticleMaterial {
     this.primaryColor.lerp(this.targetPrimaryColor, colorLerp);
     this.secondaryColor.lerp(this.targetSecondaryColor, colorLerp);
 
+    const targetGestureOverride = this.gestureColorHex ? 1.0 : 0.0;
+    const currentOverride = Number(this.material.uniforms.uGestureColorActive.value);
+    this.material.uniforms.uGestureColorActive.value =
+      currentOverride + (targetGestureOverride - currentOverride) * colorLerp;
+
     const targetSize = this.gestureParticleSize ?? this.userParticleSize;
     const sizeLerp = 1 - Math.exp(-deltaSeconds * 9.0);
     this.currentParticleSize += (targetSize - this.currentParticleSize) * sizeLerp;
@@ -168,7 +192,7 @@ export class ParticleMaterial {
   private refreshTargetColors(): void {
     const activeHex = this.gestureColorHex ?? this.userColorHex;
     this.targetPrimaryColor.set(activeHex);
-    computeSecondaryWarmColor(activeHex, this.targetSecondaryColor);
+    computeSecondaryAccentColor(activeHex, this.targetSecondaryColor);
 
     if (this.movementColorBoost > 0.001) {
       this.targetPrimaryColor.offsetHSL(0, 0, this.movementColorBoost * 0.14);

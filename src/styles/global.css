@@ -3253,3 +3253,231 @@ select:focus-visible,
     padding: 6px 11px;
   }
 }
+
+
+/* ==========================================================================
+   Full-Spectrum Particle Palette & Multi-Color Controls
+   ========================================================================== */
+
+.gps-palette-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gps-color-mode-group {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.gps-color-mode-btn {
+  padding: 6px 6px;
+  font-size: 0.72rem;
+  font-weight: 550;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+  text-align: center;
+  transition: all var(--transition-fast);
+}
+
+.gps-color-mode-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--border-medium);
+}
+
+.gps-color-mode-btn.is-active {
+  color: var(--accent-gold);
+  background: var(--amber-tint-12);
+  border-color: var(--border-warm);
+}
+
+.gps-spectrum-picker-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.gps-hex-inline-input {
+  width: 68px;
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  text-transform: lowercase;
+}
+
+.gps-hex-inline-input:focus {
+  outline: none;
+}
+
+.gps-add-color-btn {
+  padding: 6px 11px;
+  font-size: 0.75rem;
+}
+
+.gps-selected-palette-box {
+  padding: 9px;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gps-selected-palette-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.gps-selected-palette-title {
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.gps-palette-bulk-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.gps-palette-empty-hint {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.gps-selected-swatch-tray {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-height: 120px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.gps-selected-chip {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-xs);
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+}
+
+.gps-selected-chip.is-primary {
+  border-color: var(--border-warm);
+}
+
+.gps-selected-chip-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 6px;
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  cursor: pointer;
+}
+
+.gps-selected-chip-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.gps-selected-chip-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 5px;
+  background: rgba(255, 255, 255, 0.04);
+  border: none;
+  border-left: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.gps-selected-chip-remove:hover {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.14);
+}
+
+.gps-catalog-block {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.gps-catalog-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.gps-catalog-tab {
+  padding: 4px 7px;
+  font-size: 0.69rem;
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.gps-catalog-tab:hover {
+  color: var(--text-primary);
+}
+
+.gps-catalog-tab.is-active {
+  color: var(--accent-gold);
+  background: var(--amber-tint-12);
+  border-color: var(--border-warm);
+}
+
+.gps-catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(26px, 1fr));
+  gap: 6px;
+  max-height: 160px;
+  overflow-y: auto;
+  padding: 4px 2px;
+}
+
+.gps-catalog-swatch {
+  width: 100%;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+}
+
+.gps-swatch-check {
+  color: #ffffff;
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.95))
+    drop-shadow(0 0 1px rgba(0, 0, 0, 0.95));
+}
+
+@media (max-width: 640px) {
+  .gps-color-mode-group {
+    grid-template-columns: 1fr;
+  }
+}

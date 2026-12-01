@@ -22,10 +22,12 @@ attribute float aColorTarget;
 attribute float aScaleFrom;
 attribute float aScaleTarget;
 attribute vec4 aSeed;
+attribute vec3 aPaletteColor;
 
 varying float vColorMix;
 varying float vAlpha;
 varying float vDepth;
+varying vec3 vPaletteColor;
 
 const float PI = 3.14159265359;
 const float TAU = 6.28318530718;
@@ -192,6 +194,7 @@ void main() {
 
   vColorMix = mix(aColorFrom, aColorTarget, t);
   vAlpha = clamp(finalAlpha + explosionGlow, 0.0, 1.0);
+  vPaletteColor = aPaletteColor;
 
   vec4 mvPosition = modelViewMatrix * vec4(finalPos, 1.0);
   gl_Position = projectionMatrix * mvPosition;

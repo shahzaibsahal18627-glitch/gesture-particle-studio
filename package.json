@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "lint:ox": "oxlint src",
-    "test": "node --test tests/gestureRecognition.test.mjs tests/advancedEffects.test.mjs tests/phase6Features.test.mjs tests/productionReadiness.test.mjs",
+    "test": "node --test tests/gestureRecognition.test.mjs tests/advancedEffects.test.mjs tests/phase6Features.test.mjs tests/productionReadiness.test.mjs tests/colorPalette.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

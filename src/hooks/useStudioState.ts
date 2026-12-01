@@ -25,13 +25,51 @@ import type {
   GestureProfileMappings,
 } from '../gestures/GestureProfileTypes';
 import type { GestureConfig } from '../gestures/GestureTypes';
+import { sanitizePresetSettings } from '../presets/VisualPresetsStore';
 import type { UserPreferences } from '../types/preferences';
 import type {
+  ParticleColorMode,
   ParticlePreset,
   ParticleSettingsConfig,
   PresetId,
   StudioSectionId,
 } from '../types/studio';
+
+const PARTICLE_SETTINGS_STORAGE_KEY = 'gps_particle_settings_v1';
+
+function loadPersistedParticleSettings(): ParticleSettingsConfig {
+  const fallback: ParticleSettingsConfig = {
+    ...DEFAULT_PARTICLE_SETTINGS,
+    particlePalette: [...DEFAULT_PARTICLE_SETTINGS.particlePalette],
+    interactionSensitivity: DEFAULT_GESTURE_CONFIG.sensitivity,
+  };
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return fallback;
+  }
+  try {
+    const raw = window.localStorage.getItem(PARTICLE_SETTINGS_STORAGE_KEY);
+    if (!raw) {
+      return fallback;
+    }
+    return sanitizePresetSettings(JSON.parse(raw));
+  } catch {
+    return fallback;
+  }
+}
+
+function savePersistedParticleSettings(settings: ParticleSettingsConfig): void {
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return;
+  }
+  try {
+    window.localStorage.setItem(
+      PARTICLE_SETTINGS_STORAGE_KEY,
+      JSON.stringify(sanitizePresetSettings(settings)),
+    );
+  } catch {
+    // Ignore quota or storage errors gracefully.
+  }
+}
 
 export interface UseStudioStateResult {
   selectedPresetId: PresetId;
@@ -44,6 +82,11 @@ export interface UseStudioStateResult {
     key: K,
     value: ParticleSettingsConfig[K],
   ) => void;
+  updateParticleColors: (next: {
+    particleColor: string;
+    particlePalette: string[];
+    colorMode: ParticleColorMode;
+  }) => void;
   applyVisualPreset: (
     presetId: PresetId,
     nextSettings: ParticleSettingsConfig,
@@ -95,10 +138,9 @@ export function useStudioState(): UseStudioStateResult {
   const [selectedPresetId, setSelectedPresetId] = useState<PresetId>(
     () => loadUserPreferences().defaultPresetId,
   );
-  const [settings, setSettings] = useState<ParticleSettingsConfig>({
-    ...DEFAULT_PARTICLE_SETTINGS,
-    interactionSensitivity: DEFAULT_GESTURE_CONFIG.sensitivity,
-  });
+  const [settings, setSettings] = useState<ParticleSettingsConfig>(() =>
+    loadPersistedParticleSettings(),
+  );
   const [gestureConfig, setGestureConfig] = useState<GestureConfig>(
     DEFAULT_GESTURE_CONFIG,
   );
@@ -134,6 +176,10 @@ export function useStudioState(): UseStudioStateResult {
   useEffect(() => {
     saveUserPreferences(preferences);
   }, [preferences]);
+
+  useEffect(() => {
+    savePersistedParticleSettings(settings);
+  }, [settings]);
 
   useEffect(() => {
     if (typeof document === 'undefined') {
@@ -213,6 +259,22 @@ export function useStudioState(): UseStudioStateResult {
     [],
   );
 
+  const updateParticleColors = useCallback(
+    (next: {
+      particleColor: string;
+      particlePalette: string[];
+      colorMode: ParticleColorMode;
+    }) => {
+      setSettings((prev) => ({
+        ...prev,
+        particleColor: next.particleColor,
+        particlePalette: [...next.particlePalette],
+        colorMode: next.colorMode,
+      }));
+    },
+    [],
+  );
+
   const updateGestureConfig = useCallback(
     (partial: Partial<GestureConfig>) => {
       setGestureConfig((prev) => ({
@@ -283,6 +345,7 @@ export function useStudioState(): UseStudioStateResult {
   const resetSettings = useCallback(() => {
     setSettings({
       ...DEFAULT_PARTICLE_SETTINGS,
+      particlePalette: [...DEFAULT_PARTICLE_SETTINGS.particlePalette],
       interactionSensitivity: DEFAULT_GESTURE_CONFIG.sensitivity,
     });
     setGestureConfig(DEFAULT_GESTURE_CONFIG);
@@ -352,6 +415,7 @@ export function useStudioState(): UseStudioStateResult {
     previousPreset,
     settings,
     updateSetting,
+    updateParticleColors,
     applyVisualPreset,
     gestureConfig,
     updateGestureConfig,

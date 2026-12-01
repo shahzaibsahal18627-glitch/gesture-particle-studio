@@ -13,6 +13,8 @@ export const DEFAULT_PARTICLE_SETTINGS: ParticleSettingsConfig = {
   particleSpeed: 1.0,
   interactionSensitivity: 1.0,
   particleColor: '#f59e0b',
+  particlePalette: ['#f59e0b'],
+  colorMode: 'single',
   backgroundColor: '#09090b',
   glowIntensity: 0.72,
 };

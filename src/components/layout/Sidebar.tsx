@@ -23,6 +23,7 @@ import type { ParticleEffectsBridge } from '../../gestures/useGestureControl';
 import type { SavedVisualPreset } from '../../presets/VisualPresetsStore';
 import type {
   EngineStatus,
+  ParticleColorMode,
   ParticlePreset,
   ParticleSettingsConfig,
   PresetId,
@@ -58,6 +59,11 @@ interface SidebarProps {
     key: K,
     value: ParticleSettingsConfig[K],
   ) => void;
+  onUpdateColors: (next: {
+    particleColor: string;
+    particlePalette: string[];
+    colorMode: ParticleColorMode;
+  }) => void;
   gestureConfig: GestureConfig;
   onUpdateGestureConfig: (partial: Partial<GestureConfig>) => void;
   effectsConfig: AdvancedEffectsConfig;
@@ -129,6 +135,7 @@ export function Sidebar({
   onRestoreDefaultVisualPresets,
   settings,
   onUpdateSetting,
+  onUpdateColors,
   gestureConfig,
   onUpdateGestureConfig,
   effectsConfig,
@@ -174,6 +181,7 @@ export function Sidebar({
           <ParticleSettings
             settings={settings}
             onUpdateSetting={onUpdateSetting}
+            onUpdateColors={onUpdateColors}
             gestureConfig={gestureConfig}
             onUpdateGestureConfig={onUpdateGestureConfig}
             effectsConfig={effectsConfig}

@@ -216,6 +216,8 @@ export class ParticleEngine implements ParticleEngineController {
     this.particleGeometry = new ParticleGeometry(
       this.targetPreset,
       initialBudgetCount,
+      this.currentSettings.particlePalette,
+      this.currentSettings.colorMode,
     );
     this.particleMaterial = new ParticleMaterial(
       this.targetPreset,
@@ -538,7 +540,13 @@ export class ParticleEngine implements ParticleEngineController {
     }
 
     const prevBg = this.currentSettings.backgroundColor;
-    this.currentSettings = { ...nextSettings };
+    const prevColorMode = this.currentSettings.colorMode;
+    const prevColor = this.currentSettings.particleColor;
+    const prevPalette = this.currentSettings.particlePalette;
+    this.currentSettings = {
+      ...nextSettings,
+      particlePalette: [...nextSettings.particlePalette],
+    };
 
     const targetBudgetCount = getEffectiveParticleBudget(
       nextSettings.particleCount,
@@ -551,6 +559,20 @@ export class ParticleEngine implements ParticleEngineController {
         this.fromPreset,
         this.targetPreset,
         targetBudgetCount,
+      );
+    }
+
+    const paletteChanged =
+      prevColorMode !== nextSettings.colorMode ||
+      prevColor !== nextSettings.particleColor ||
+      prevPalette.length !== nextSettings.particlePalette.length ||
+      prevPalette.some((hex, i) => hex !== nextSettings.particlePalette[i]);
+
+    if (paletteChanged) {
+      this.particleGeometry?.updateColorPalette(
+        nextSettings.particlePalette,
+        nextSettings.colorMode,
+        nextSettings.particleColor,
       );
     }
 

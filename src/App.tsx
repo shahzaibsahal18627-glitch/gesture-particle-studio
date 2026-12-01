@@ -459,6 +459,7 @@ export function App() {
             onRestoreDefaultVisualPresets={handleRestoreDefaultVisualPresets}
             settings={studio.settings}
             onUpdateSetting={studio.updateSetting}
+            onUpdateColors={studio.updateParticleColors}
             gestureConfig={studio.gestureConfig}
             onUpdateGestureConfig={studio.updateGestureConfig}
             effectsConfig={studio.effectsConfig}

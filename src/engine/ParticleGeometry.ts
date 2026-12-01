@@ -1,5 +1,9 @@
 import * as THREE from 'three';
-import type { PresetId } from '../types/studio';
+import {
+  normalizeHexColor,
+  sanitizeColorPalette,
+} from '../constants/colors';
+import type { ParticleColorMode, PresetId } from '../types/studio';
 import {
   particleHash,
   populateFormationBuffers,
@@ -28,6 +32,7 @@ export class ParticleGeometry {
   private readonly targetColor: Float32Array;
   private readonly fromScale: Float32Array;
   private readonly targetScale: Float32Array;
+  private readonly paletteColors: Float32Array;
 
   private readonly attrFromPos: THREE.BufferAttribute;
   private readonly attrTargetPos: THREE.BufferAttribute;
@@ -37,12 +42,24 @@ export class ParticleGeometry {
   private readonly attrTargetColor: THREE.BufferAttribute;
   private readonly attrFromScale: THREE.BufferAttribute;
   private readonly attrTargetScale: THREE.BufferAttribute;
+  private readonly attrPaletteColor: THREE.BufferAttribute;
 
   private readonly scratchFromBuffers: FormationBuffers;
   private readonly scratchTargetBuffers: FormationBuffers;
+  private readonly scratchColor = new THREE.Color();
 
-  constructor(initialPreset: PresetId, initialCount: number) {
+  private activePalette: string[] = ['#f59e0b'];
+  private activeColorMode: ParticleColorMode = 'single';
+
+  constructor(
+    initialPreset: PresetId,
+    initialCount: number,
+    initialPalette: readonly string[] = ['#f59e0b'],
+    initialColorMode: ParticleColorMode = 'single',
+  ) {
     this.activeCount = clampParticleCount(initialCount);
+    this.activePalette = sanitizeColorPalette(initialPalette);
+    this.activeColorMode = initialColorMode;
     this.geometry = new THREE.BufferGeometry();
 
     // Base position attribute required by Three.js Points pipeline
@@ -55,6 +72,7 @@ export class ParticleGeometry {
     this.targetColor = new Float32Array(MAX_PARTICLE_COUNT);
     this.fromScale = new Float32Array(MAX_PARTICLE_COUNT);
     this.targetScale = new Float32Array(MAX_PARTICLE_COUNT);
+    this.paletteColors = new Float32Array(MAX_PARTICLE_COUNT * 3);
     const seeds = new Float32Array(MAX_PARTICLE_COUNT * 4);
 
     for (let i = 0; i < MAX_PARTICLE_COUNT; i++) {
@@ -87,6 +105,7 @@ export class ParticleGeometry {
     this.attrTargetColor = new THREE.BufferAttribute(this.targetColor, 1);
     this.attrFromScale = new THREE.BufferAttribute(this.fromScale, 1);
     this.attrTargetScale = new THREE.BufferAttribute(this.targetScale, 1);
+    this.attrPaletteColor = new THREE.BufferAttribute(this.paletteColors, 3);
 
     this.geometry.setAttribute(
       'position',
@@ -101,6 +120,7 @@ export class ParticleGeometry {
     this.geometry.setAttribute('aScaleFrom', this.attrFromScale);
     this.geometry.setAttribute('aScaleTarget', this.attrTargetScale);
     this.geometry.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 4));
+    this.geometry.setAttribute('aPaletteColor', this.attrPaletteColor);
 
     this.initialize(initialPreset, this.activeCount);
   }
@@ -115,6 +135,7 @@ export class ParticleGeometry {
 
     populateFormationBuffers(preset, clamped, this.scratchTargetBuffers);
     this.copyTargetToFrom(clamped);
+    this.populatePaletteAttribute(clamped);
     this.geometry.setDrawRange(0, clamped);
     this.markAttributesDirty(clamped);
   }
@@ -187,6 +208,7 @@ export class ParticleGeometry {
       }
     }
 
+    this.populatePaletteAttribute(clamped);
     this.geometry.setDrawRange(0, clamped);
     this.markAttributesDirty(clamped);
   }
@@ -210,8 +232,86 @@ export class ParticleGeometry {
       populateFormationBuffers(targetPreset, clamped, this.scratchTargetBuffers);
     }
 
+    this.populatePaletteAttribute(clamped);
     this.geometry.setDrawRange(0, clamped);
     this.markAttributesDirty(clamped);
+  }
+
+  public updateColorPalette(
+    palette: readonly string[],
+    colorMode: ParticleColorMode,
+    fallbackColor = '#f59e0b',
+  ): void {
+    this.activePalette = sanitizeColorPalette(
+      palette,
+      normalizeHexColor(fallbackColor, '#f59e0b'),
+    );
+    this.activeColorMode = colorMode;
+    this.populatePaletteAttribute(this.activeCount);
+
+    const len = this.activeCount * 3;
+    this.attrPaletteColor.clearUpdateRanges();
+    this.attrPaletteColor.addUpdateRange(0, len);
+    this.attrPaletteColor.needsUpdate = true;
+  }
+
+  public getPaletteColorBuffer(): Float32Array {
+    return this.paletteColors;
+  }
+
+  private populatePaletteAttribute(count: number): void {
+    const parsed = this.activePalette.map((hex) => new THREE.Color(hex));
+    const paletteLen = parsed.length;
+
+    if (paletteLen === 0) {
+      return;
+    }
+
+    if (this.activeColorMode === 'single' || paletteLen === 1) {
+      const c = parsed[0];
+      for (let i = 0; i < count; i++) {
+        const idx3 = i * 3;
+        this.paletteColors[idx3] = c.r;
+        this.paletteColors[idx3 + 1] = c.g;
+        this.paletteColors[idx3 + 2] = c.b;
+      }
+      return;
+    }
+
+    if (this.activeColorMode === 'random') {
+      for (let i = 0; i < count; i++) {
+        const hashVal = particleHash(i, 71);
+        const colorIdx = Math.min(
+          paletteLen - 1,
+          Math.floor(hashVal * paletteLen),
+        );
+        const c = parsed[colorIdx];
+        const idx3 = i * 3;
+        this.paletteColors[idx3] = c.r;
+        this.paletteColors[idx3 + 1] = c.g;
+        this.paletteColors[idx3 + 2] = c.b;
+      }
+      return;
+    }
+
+    // Smooth Gradient mode: blend spatial formation progression & particle index evenly
+    const maxStop = paletteLen - 1;
+    const denom = Math.max(1, count - 1);
+    for (let i = 0; i < count; i++) {
+      const spatialMix = Math.max(0, Math.min(1, this.targetColor[i]));
+      const linearMix = i / denom;
+      const tGrad = Math.max(0, Math.min(1, spatialMix * 0.6 + linearMix * 0.4));
+      const scaled = tGrad * maxStop;
+      const idx0 = Math.floor(scaled);
+      const idx1 = Math.min(maxStop, idx0 + 1);
+      const frac = scaled - idx0;
+
+      this.scratchColor.copy(parsed[idx0]).lerp(parsed[idx1], frac);
+      const idx3 = i * 3;
+      this.paletteColors[idx3] = this.scratchColor.r;
+      this.paletteColors[idx3 + 1] = this.scratchColor.g;
+      this.paletteColors[idx3 + 2] = this.scratchColor.b;
+    }
   }
 
   private copyTargetToFrom(count: number): void {
@@ -256,6 +356,10 @@ export class ParticleGeometry {
     this.attrTargetScale.clearUpdateRanges();
     this.attrTargetScale.addUpdateRange(0, count);
     this.attrTargetScale.needsUpdate = true;
+
+    this.attrPaletteColor.clearUpdateRanges();
+    this.attrPaletteColor.addUpdateRange(0, posLen);
+    this.attrPaletteColor.needsUpdate = true;
   }
 
   public dispose(): void {

@@ -1,3 +1,8 @@
+import {
+  HEX_COLOR_REGEX,
+  sanitizeColorMode,
+  sanitizeColorPalette,
+} from '../constants/colors';
 import type { ParticleSettingsConfig, PresetId } from '../types/studio';
 
 export const VISUAL_PRESETS_STORAGE_KEY = 'gps_custom_presets_v1';
@@ -28,8 +33,6 @@ const VALID_FORMATION_IDS: ReadonlySet<PresetId> = new Set([
   'text-formation',
 ]);
 
-const HEX_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
-
 function clampNumber(
   value: unknown,
   min: number,
@@ -43,7 +46,7 @@ function clampNumber(
 }
 
 function sanitizeHexColor(value: unknown, fallback: string): string {
-  if (typeof value === 'string' && HEX_COLOR_PATTERN.test(value.trim())) {
+  if (typeof value === 'string' && HEX_COLOR_REGEX.test(value.trim())) {
     return value.trim().toLowerCase();
   }
   return fallback;
@@ -52,6 +55,13 @@ function sanitizeHexColor(value: unknown, fallback: string): string {
 export function sanitizePresetSettings(raw: unknown): ParticleSettingsConfig {
   const rec =
     raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  const particleColor = sanitizeHexColor(rec.particleColor, '#f59e0b');
+  const particlePalette = Array.isArray(rec.particlePalette)
+    ? rec.particlePalette.length === 0
+      ? []
+      : sanitizeColorPalette(rec.particlePalette, particleColor)
+    : [particleColor];
+
   return {
     particleCount: Math.round(
       clampNumber(rec.particleCount, 5000, 50000, 18000),
@@ -63,7 +73,9 @@ export function sanitizePresetSettings(raw: unknown): ParticleSettingsConfig {
     interactionSensitivity: Number(
       clampNumber(rec.interactionSensitivity, 0.25, 2.0, 1.0).toFixed(2),
     ),
-    particleColor: sanitizeHexColor(rec.particleColor, '#f59e0b'),
+    particleColor: particlePalette[0] ?? particleColor,
+    particlePalette,
+    colorMode: sanitizeColorMode(rec.colorMode),
     backgroundColor: sanitizeHexColor(rec.backgroundColor, '#09090b'),
     glowIntensity: Number(
       clampNumber(rec.glowIntensity, 0.1, 1.5, 0.72).toFixed(2),
@@ -87,6 +99,8 @@ export function createBuiltinVisualPresets(): SavedVisualPreset[] {
         particleSpeed: 1.05,
         interactionSensitivity: 1.0,
         particleColor: '#f59e0b',
+        particlePalette: ['#f59e0b', '#fbbf24'],
+        colorMode: 'gradient',
         backgroundColor: '#09090b',
         glowIntensity: 0.85,
       },
@@ -104,6 +118,8 @@ export function createBuiltinVisualPresets(): SavedVisualPreset[] {
         particleSpeed: 1.45,
         interactionSensitivity: 1.2,
         particleColor: '#f97316',
+        particlePalette: ['#f97316', '#ef4444', '#fbbf24'],
+        colorMode: 'random',
         backgroundColor: '#14100d',
         glowIntensity: 1.15,
       },
@@ -121,6 +137,8 @@ export function createBuiltinVisualPresets(): SavedVisualPreset[] {
         particleSpeed: 0.9,
         interactionSensitivity: 1.0,
         particleColor: '#ea580c',
+        particlePalette: ['#ea580c', '#ec4899', '#fbbf24'],
+        colorMode: 'gradient',
         backgroundColor: '#0f0c09',
         glowIntensity: 0.95,
       },
@@ -138,6 +156,8 @@ export function createBuiltinVisualPresets(): SavedVisualPreset[] {
         particleSpeed: 1.15,
         interactionSensitivity: 1.05,
         particleColor: '#fbbf24',
+        particlePalette: ['#fbbf24', '#22d3ee', '#f59e0b'],
+        colorMode: 'gradient',
         backgroundColor: '#111114',
         glowIntensity: 0.78,
       },
@@ -155,6 +175,8 @@ export function createBuiltinVisualPresets(): SavedVisualPreset[] {
         particleSpeed: 1.35,
         interactionSensitivity: 1.15,
         particleColor: '#fef3c7',
+        particlePalette: ['#fef3c7', '#f59e0b', '#ec4899', '#22d3ee'],
+        colorMode: 'random',
         backgroundColor: '#09090b',
         glowIntensity: 1.25,
       },
@@ -172,6 +194,8 @@ export function createBuiltinVisualPresets(): SavedVisualPreset[] {
         particleSpeed: 1.1,
         interactionSensitivity: 1.0,
         particleColor: '#f59e0b',
+        particlePalette: ['#f59e0b'],
+        colorMode: 'single',
         backgroundColor: '#18181b',
         glowIntensity: 0.88,
       },
